@@ -3,6 +3,8 @@ login: amaral-code               # sobrescrito por GITHUB_LOGIN (no Actions: o d
 timezone: America/Sao_Paulo      # o "dia" de um commit é o dia local do autor, não o dia UTC
 lookback_days: 7                 # sobreposição do cursor incremental (ADR 0002)
 include_forks: false
+# O JSON é público: repositório privado não entra, nem como contagem, a não ser que seja pedido.
+include_private: false
 exclude_repos: []                # nomes a ignorar
 # Lista explícita de repositórios. Vazia = descobrir pela API (/users/{login}/repos).
 repos: []
