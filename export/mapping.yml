@@ -1,0 +1,91 @@
+# Formato do JSON que o Commitfolio lê. ÚNICO lugar que conhece os nomes do template.
+#
+# Cada seção vira uma chave do JSON de saída, na ordem abaixo:
+#   source:   mart de onde vêm os dados
+#   shape:    object (uma linha) | list (uma lista de objetos)
+#   fields:   chave_no_json: coluna da mart (ou expressão SQL sobre ela)
+#   order_by: ordenação obrigatória das listas: o JSON tem de ser igual byte a byte entre execuções
+#
+# Os nomes abaixo são uma PROPOSTA: o JSON de exemplo do template do Commitfolio (no Framer) não
+# estava disponível quando este arquivo foi escrito. Confira os campos com o exemplo e ajuste
+# aqui e no schema.json; o SQL das marts não muda (ADR 0001).
+format_version: 1
+
+sections:
+  profile:
+    source: mart_summary
+    shape: object
+    fields:
+      login: login
+      asOf: as_of
+      totalCommits: commits_52w
+      activeDays: active_days_52w
+      repos: repos
+      activeRepos: repos_active
+      releases: releases_52w
+
+  streaks:
+    source: mart_summary
+    shape: object
+    fields:
+      current: current_days
+      longest: longest_days
+      longestStart: longest_start
+      longestEnd: longest_end
+
+  candles:
+    source: mart_weekly_ohlc
+    shape: list
+    order_by: week
+    fields:
+      week: week
+      open: open
+      high: high
+      low: low
+      close: close
+      volume: volume
+      partial: is_partial
+
+  releaseMarkers:
+    source: mart_release_markers
+    shape: list
+    order_by: day, repo, tag_name
+    fields:
+      date: day
+      week: week
+      repo: split_part(repo, '/', 2)
+      tag: tag_name
+      title: title
+      prerelease: is_prerelease
+
+  heatmap:
+    source: mart_heatmap_52w
+    shape: list
+    order_by: day
+    fields:
+      date: day
+      count: commits
+      level: level
+
+  topRepos:
+    source: mart_top_repos
+    shape: list
+    order_by: rank
+    fields:
+      rank: rank
+      name: name
+      url: html_url
+      language: language
+      stars: stars
+      commitsThisWeek: commits
+      deltaVsLastWeek: delta
+      commits52w: commits_52w
+
+  languages:
+    source: mart_language_mix
+    shape: list
+    order_by: ordem
+    fields:
+      name: language
+      bytes: bytes
+      percent: share_pct
