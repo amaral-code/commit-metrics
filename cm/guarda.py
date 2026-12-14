@@ -40,7 +40,7 @@ def problemas(novo: dict, bom: dict, tolerancia: float = 0.05) -> list[str]:
 def main() -> None:
     cfg = carregar()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("novo", type=Path, nargs="?", default=RAIZ / "site" / "commitfolio.json")
+    ap.add_argument("novo", type=Path, nargs="?", default=RAIZ / "site" / "metrics.json")
     ap.add_argument("--ultimo-bom", type=Path, default=cfg.dados / "last_good.json")
     ap.add_argument("--tolerancia", type=float, default=0.05)
     args = ap.parse_args()

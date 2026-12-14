@@ -56,7 +56,7 @@ jobs:
 
       - name: resumo
         run: |
-          python -c "import json; p=json.load(open('site/commitfolio.json'))['profile']; print(p)" >> "$GITHUB_STEP_SUMMARY"
+          python -c "import json; p=json.load(open('site/metrics.json'))['profile']; print(p)" >> "$GITHUB_STEP_SUMMARY"
 
       # só chega aqui se ingestão, asserções e schema passaram
       - uses: actions/upload-pages-artifact@v3
@@ -73,7 +73,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}commitfolio.json
+      url: ${{ steps.deploy.outputs.page_url }}metrics.json
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4

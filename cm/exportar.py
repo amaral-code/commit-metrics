@@ -1,8 +1,8 @@
-"""Gera o JSON do Commitfolio: o mapping.yml vira UM comando SQL, e o DuckDB escreve o arquivo.
+"""Gera o JSON público (metrics.json): o mapping.yml vira UM comando SQL, e o DuckDB escreve o arquivo.
 
     COPY (SELECT (SELECT {...} FROM mart_summary) AS profile,
                  (SELECT list({...} ORDER BY week) FROM mart_weekly_ohlc) AS candles, ...)
-    TO 'site/commitfolio.json' (FORMAT json)
+    TO 'site/metrics.json' (FORMAT json)
 
 Toda lista tem ORDER BY declarado no mapping e o arquivo não carrega horário de geração: o mesmo
 warehouse gera o mesmo JSON byte a byte. `python -m cm.exportar --sql` mostra o comando.
@@ -59,7 +59,7 @@ def exportar(con: duckdb.DuckDBPyConnection, destino: Path, mapping_arq: Path = 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--saida", type=Path, default=RAIZ / "site" / "commitfolio.json")
+    ap.add_argument("--saida", type=Path, default=RAIZ / "site" / "metrics.json")
     ap.add_argument("--sql", action="store_true", help="só mostra o SQL gerado")
     args = ap.parse_args()
     if args.sql:

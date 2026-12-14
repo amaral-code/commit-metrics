@@ -8,7 +8,7 @@ help:    ## lista os alvos
 
 refresh: ingest build check export validate guard ## pipeline completo, o mesmo do workflow diário
 
-serve:   ## serve site/ em localhost:8000 com CORS, para testar o Commitfolio local
+serve:   ## serve site/ em localhost:8000 com CORS, para testar o site contra o JSON local
 	$(PY) -m cm.servir
 
 ingest:  ## ingestão incremental do GitHub para data/raw (Parquet)
@@ -20,12 +20,12 @@ build:   ## staging + marts no DuckDB (AS_OF=AAAA-MM-DD para fixar a data)
 check:   ## asserções de tests/sql no warehouse real (portão do export)
 	$(PY) -m cm.checar
 
-export:  ## gera site/commitfolio.json a partir das marts e do export/mapping.yml
+export:  ## gera site/metrics.json a partir das marts e do export/mapping.yml
 	$(PY) -m cm.exportar
 	cp export/index.html export/schema.json site/
 	touch site/.nojekyll
 
-validate: ## valida site/commitfolio.json contra export/schema.json
+validate: ## valida site/metrics.json contra export/schema.json
 	$(PY) -m cm.validar
 
 guard:   ## recusa JSON em que dias já publicados perderam commits (CM_FORCAR=1 ignora)

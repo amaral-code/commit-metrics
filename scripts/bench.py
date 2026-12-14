@@ -56,7 +56,7 @@ def main() -> None:
         assert checar.violacoes(con) == {}
         etapas["asserções"] = time.perf_counter() - t
         t = time.perf_counter()
-        destino = exportar.exportar(con, Path(pasta) / "site" / "commitfolio.json")
+        destino = exportar.exportar(con, Path(pasta) / "site" / "metrics.json")
         etapas["export"] = time.perf_counter() - t
         print(" | ".join(f"{k} {v:.2f} s" for k, v in etapas.items()), f"| JSON {destino.stat().st_size:,} bytes")
 

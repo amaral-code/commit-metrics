@@ -1,4 +1,5 @@
-# Formato do JSON que o Commitfolio lê. ÚNICO lugar que conhece os nomes do template.
+# Formato do JSON público (metrics.json), lido pelo meu site. ÚNICO lugar que conhece os nomes
+# dos campos: o SQL das marts não muda quando o formato muda (ADR 0001).
 #
 # Cada seção vira uma chave do JSON de saída, na ordem abaixo:
 #   source:   mart de onde vêm os dados
@@ -6,10 +7,9 @@
 #   fields:   chave_no_json: coluna da mart (ou expressão SQL sobre ela)
 #   order_by: ordenação obrigatória das listas: o JSON tem de ser igual byte a byte entre execuções
 #
-# Os nomes abaixo são uma PROPOSTA: o JSON de exemplo do template do Commitfolio (no Framer) não
-# estava disponível quando este arquivo foi escrito. Confira os campos com o exemplo e ajuste
-# aqui e no schema.json; o SQL das marts não muda (ADR 0001).
-format_version: 1
+# Convenção dos nomes: camelCase; contagens da janela de 52 semanas terminam em 52w; datas são
+# AAAA-MM-DD. Dicionário completo dos campos: docs/campos.md.
+format_version: 2
 
 sections:
   profile:
@@ -18,11 +18,11 @@ sections:
     fields:
       login: login
       asOf: as_of
-      totalCommits: commits_52w
-      activeDays: active_days_52w
+      commits52w: commits_52w
+      activeDays52w: active_days_52w
       repos: repos
-      activeRepos: repos_active
-      releases: releases_52w
+      activeRepos52w: repos_active
+      releases52w: releases_52w
 
   streaks:
     source: mart_summary
@@ -74,6 +74,7 @@ sections:
     fields:
       rank: rank
       name: name
+      description: description
       url: html_url
       language: language
       stars: stars

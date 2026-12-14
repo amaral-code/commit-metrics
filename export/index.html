@@ -11,14 +11,14 @@
 </head>
 <body>
 <h1>commit-metrics</h1>
-<p>Fonte de dados do Commitfolio, gerada todo dia em SQL (DuckDB) a partir da atividade no GitHub.</p>
-<p>JSON: <a href="commitfolio.json"><code>commitfolio.json</code></a>. Contrato: <a href="schema.json"><code>schema.json</code></a>.</p>
+<p>Métricas da minha atividade no GitHub, geradas todo dia em SQL (DuckDB). Campos documentados em <a href="https://github.com/amaral-code/commit-metrics/blob/main/docs/campos.md">docs/campos.md</a>.</p>
+<p>JSON: <a href="metrics.json"><code>metrics.json</code></a>. Contrato: <a href="schema.json"><code>schema.json</code></a>.</p>
 <p id="resumo"></p>
 <script>
-  fetch("commitfolio.json").then(r => r.json()).then(d => {
+  fetch("metrics.json").then(r => r.json()).then(d => {
     const p = d.profile, s = d.streaks;
     document.getElementById("resumo").textContent =
-      `${p.totalCommits} commits em 52 semanas, ${p.activeDays} dias ativos, sequência atual de ${s.current} dias (até ${p.asOf}).`;
+      `${p.commits52w} commits em 52 semanas, ${p.activeDays52w} dias ativos, sequência atual de ${s.current} dias (até ${p.asOf}).`;
   });
 </script>
 </body>

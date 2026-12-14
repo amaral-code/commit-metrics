@@ -18,7 +18,7 @@ def test_json_reflete_as_marts(wh, tmp_path):
     dados = json.loads(exportar.exportar(wh, tmp_path / "c.json").read_text())
     assert list(dados) == ["formatVersion", "profile", "streaks", "candles", "releaseMarkers", "heatmap",
                            "topRepos", "languages"]
-    assert dados["profile"]["totalCommits"] == sum(d["count"] for d in dados["heatmap"])
+    assert dados["profile"]["commits52w"] == sum(d["count"] for d in dados["heatmap"])
     assert dados["streaks"] == {"current": 2, "longest": 5, "longestStart": "2026-12-01", "longestEnd": "2026-12-05"}
     assert [m["tag"] for m in dados["releaseMarkers"]] == ["v0.1.0", "v1.0.0"]
     assert dados["releaseMarkers"][0]["repo"] == "a"  # sem o dono: o template mostra o nome curto

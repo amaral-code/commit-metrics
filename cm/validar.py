@@ -23,7 +23,7 @@ def erros(dados: dict, schema_arq: Path = SCHEMA) -> list[str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("arquivo", type=Path, nargs="?", default=RAIZ / "site" / "commitfolio.json")
+    ap.add_argument("arquivo", type=Path, nargs="?", default=RAIZ / "site" / "metrics.json")
     args = ap.parse_args()
     achados = erros(json.loads(args.arquivo.read_text()))
     for e in achados[:20]:

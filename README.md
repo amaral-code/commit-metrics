@@ -1,6 +1,6 @@
 # commit-metrics
 
-Gera, em SQL, o JSON que alimenta o meu **Commitfolio** a partir da minha atividade no GitHub:
+Gera, em SQL, um JSON público com as métricas da minha atividade no GitHub, lido pelo meu site:
 - velas semanais de commits (OHLC) com marcadores de release;
 - heatmap de 52 semanas;
 - sequências de dias com commit (streaks);
@@ -20,7 +20,7 @@ flowchart LR
     chk --> exp[export/mapping.yml<br/>-> COPY ... FORMAT json]
     exp --> sch{{schema.json}}
     sch --> grd{{guarda do<br/>último JSON bom}}
-    grd --> pages[(GitHub Pages<br/>commitfolio.json)]
+    grd --> pages[(GitHub Pages<br/>metrics.json)]
 ```
 
 ## O SQL que interessa
@@ -31,7 +31,7 @@ flowchart LR
 | `mart_weekly_ohlc` | `arg_min`/`arg_max` por semana | abertura e fechamento são o primeiro e o último dia; a semana corrente sai marcada `is_partial` |
 | `mart_heatmap_52w` | nível 0-4 por `quantile_cont` dos dias ativos | `ntile(4)` põe dias empatados em níveis diferentes, e de forma instável entre execuções; limiar fixo não tem esse problema |
 | `mart_streaks` | gaps-and-islands: `dia - row_number()` | usa o histórico todo, não só a janela; a sequência atual continua viva se o último commit foi ontem |
-| `mart_top_repos` | `lag()` + `QUALIFY` sobre repo x semana **densificado** | sem preencher as semanas vazias, o `lag()` compara com a última semana que teve commit (5 há três semanas e 2 agora daria −3, quando o real é +2) |
+| `mart_top_repos` | ranking por 52 semanas + `lag()` + `QUALIFY` sobre repo x semana **densificado** | sem preencher as semanas vazias, o `lag()` compara com a última semana que teve commit (5 há três semanas e 2 agora daria −3, quando o real é +2) |
 | `stg_commits` | `QUALIFY row_number() over (partition by sha ...)` | o mesmo sha vindo de execuções sobrepostas ou de dois repositórios conta uma vez |
 | `stg_commits.day` | `timezone(tz, authored_at)::date` | 22h30 em São Paulo é o dia seguinte em UTC; sem o fuso, uma sequência real quebraria |
 
@@ -73,7 +73,7 @@ flowchart LR
 ```bash
 pip install -r requirements.txt
 make refresh   # ingestão -> build -> asserções -> export -> schema -> guarda
-make serve     # http://localhost:8000/commitfolio.json, com CORS, para testar o Commitfolio local
+make serve     # http://localhost:8000/metrics.json, com CORS, para testar o site contra o JSON local
 make test      # 44 testes, sem rede
 python -m cm.exportar --sql   # mostra o COPY gerado a partir do mapping.yml
 ```
@@ -82,18 +82,21 @@ python -m cm.exportar --sql   # mostra o COPY gerado a partir do mapping.yml
 ingestão funciona para repositórios públicos, com limite menor; com `GITHUB_TOKEN` no
 ambiente, o limite sobe.
 
-## Apontar o Commitfolio para o JSON
+## Usar o JSON
 
-1. Deixe este repositório **público**: o GitHub Pages no plano gratuito exige isso.
-2. Em *Settings → Pages*, escolha *Source: GitHub Actions*.
-3. Em *Actions → refresh*, rode o workflow uma vez (*Run workflow*). Depois ele roda sozinho,
-   todo dia às 06:23 de São Paulo.
-4. O JSON fica em `https://amaral-code.github.io/commit-metrics/commitfolio.json`. O Pages
-   responde com CORS aberto, então o Framer consegue ler.
-5. No template do Commitfolio, escolha a fonte "arquivo JSON" e cole essa URL.
-6. **Confira os nomes dos campos** com o JSON de exemplo do template. Os de
-   `export/mapping.yml` são uma proposta (ADR 0001). Ajuste esse arquivo e o `schema.json`; o
-   SQL não muda.
+Publicado todo dia às 06:23 (São Paulo) em
+**https://amaral-code.github.io/commit-metrics/metrics.json**. O GitHub Pages responde com CORS
+aberto, então qualquer site consegue ler com um `fetch`:
+
+```js
+const m = await (await fetch("https://amaral-code.github.io/commit-metrics/metrics.json")).json();
+m.profile.commits52w;                 // commits nos últimos 12 meses
+m.languages.map(l => `${l.name} ${l.percent}%`);
+m.topRepos.slice(0, 3);               // nome, descrição, url, linguagem, commits
+```
+
+Cada campo, com tipo e significado, está em [docs/campos.md](docs/campos.md). O contrato
+validado antes de publicar é o [export/schema.json](export/schema.json).
 
 ## Decisões
 
