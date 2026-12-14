@@ -1,0 +1,8 @@
+# Quem e como medir. Nada aqui é segredo: o token vem só de GITHUB_TOKEN no ambiente.
+login: amaral-code               # sobrescrito por GITHUB_LOGIN (no Actions: o dono do repo)
+timezone: America/Sao_Paulo      # o "dia" de um commit é o dia local do autor, não o dia UTC
+lookback_days: 7                 # sobreposição do cursor incremental (ADR 0002)
+include_forks: false
+exclude_repos: []                # nomes a ignorar
+# Lista explícita de repositórios. Vazia = descobrir pela API (/users/{login}/repos).
+repos: []

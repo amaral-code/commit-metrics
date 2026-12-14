@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+# dados brutos, warehouse e site gerado: nunca versionados (o JSON vai para o Pages)
+data/
+site/
+*.duckdb
+*.duckdb.wal
