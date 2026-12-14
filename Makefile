@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 PY ?= python
 
-.PHONY: help ingest build check test lint
+.PHONY: help ingest build check export test lint
 
 help:    ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -14,6 +14,9 @@ build:   ## staging + marts no DuckDB (AS_OF=AAAA-MM-DD para fixar a data)
 
 check:   ## asserções de tests/sql no warehouse real (portão do export)
 	$(PY) -m cm.checar
+
+export:  ## gera site/commitfolio.json a partir das marts e do export/mapping.yml
+	$(PY) -m cm.exportar
 
 test:    ## testes (sem rede)
 	$(PY) -m pytest -q tests
