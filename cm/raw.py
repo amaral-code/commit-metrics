@@ -5,6 +5,7 @@ data/raw/<entidade>/dt=AAAA-MM-DD/<run_id>.parquet
 Nada aqui é sobrescrito. A deduplicação é trabalho do staging, em SQL, onde dá para testar.
 """
 
+import json
 from pathlib import Path
 
 import duckdb
@@ -76,13 +77,20 @@ def gravar(raw: Path, entidade: str, linhas: list[dict], run_id: str, dia: str) 
         raise FileExistsError(f"camada bruta é imutável: {destino} já existe")
     destino.parent.mkdir(parents=True, exist_ok=True)
     schema = SCHEMAS[entidade]
-    con = duckdb.connect()
-    colunas = ", ".join(f"{c} {t}" for c, t in schema.items())
-    con.execute(f"create table t ({colunas})")
-    marcadores = ", ".join("?" for _ in schema)
-    con.executemany(f"insert into t values ({marcadores})", [[linha.get(c) for c in schema] for linha in linhas])
     temporario = destino.with_suffix(".tmp")
-    con.execute(f"copy t to '{temporario}' (format parquet, compression zstd)")
+    ndjson = destino.with_suffix(".ndjson")
+    # NDJSON + read_json em lote: executemany insere linha a linha e levava minutos com 300 mil commits
+    with ndjson.open("w") as f:
+        for linha in linhas:
+            f.write(json.dumps({c: linha.get(c) for c in schema}, default=str) + "\n")
+    colunas = "{" + ", ".join(f"'{c}': '{t}'" for c, t in schema.items()) + "}"
+    try:
+        duckdb.connect().execute(
+            f"copy (select * from read_json('{ndjson}', format = 'newline_delimited', columns = {colunas})) "
+            f"to '{temporario}' (format parquet, compression zstd)"
+        )
+    finally:
+        ndjson.unlink(missing_ok=True)
     temporario.rename(destino)  # rename atômico: leitor nunca vê arquivo pela metade
     return destino
 
