@@ -20,6 +20,8 @@ order by r.repo, s.week;
 
 comment on table mart_repo_weekly is 'Repositório x semana da janela, densificado com zeros.';
 
+-- Ranking pelos commits de 52 semanas: estável de um dia para o outro, que é o que um
+-- currículo precisa. A semana corrente e a variação vêm junto como contexto.
 create or replace table mart_top_repos as
 with semana_atual as (
     select
@@ -33,9 +35,10 @@ with semana_atual as (
 )
 
 select
-    row_number() over (order by s.commits desc, s.commits_52w desc, s.repo) as rank,
+    row_number() over (order by s.commits_52w desc, s.commits desc, s.repo) as rank,
     s.repo,
     r.name,
+    r.description,
     r.language,
     r.stars,
     r.html_url,
@@ -49,4 +52,4 @@ where s.commits_52w > 0
 qualify rank <= 10
 order by rank;
 
-comment on table mart_top_repos is 'Top 10 da semana corrente; delta contra a semana anterior (zero conta).';
+comment on table mart_top_repos is 'Top 10 por commits em 52 semanas, com a semana corrente e o delta contra a anterior (zero conta).';

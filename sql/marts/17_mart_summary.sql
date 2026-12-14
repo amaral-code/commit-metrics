@@ -15,4 +15,4 @@ select
     s.current_days
 from mart_streak_summary as s;
 
-comment on table mart_summary is 'Totais do período, sequências e contagens para o cabeçalho do Commitfolio.';
+comment on table mart_summary is 'Totais do período, sequências e contagens para o cabeçalho do site.';
