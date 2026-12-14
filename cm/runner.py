@@ -3,6 +3,7 @@
 Cada arquivo é idempotente (create or replace). Duas variáveis entram em todo SQL:
   getvariable('as_of')  data de referência: o "hoje" das janelas de 52 semanas (ADR 0002)
   getvariable('tz')     fuso usado para decidir o dia de cada commit
+  getvariable('login')  de quem são os commits contados
 """
 
 import argparse
@@ -24,6 +25,7 @@ def conectar(cfg: Config, as_of: dt.date, banco: Path | None = None) -> duckdb.D
     con = duckdb.connect(str(destino))
     con.execute(f"set variable as_of = date '{as_of.isoformat()}'")
     con.execute("set variable tz = ?", [cfg.timezone])
+    con.execute("set variable login = ?", [cfg.login])
     con.execute("set TimeZone = 'UTC'")  # o fuso local só entra onde o SQL pede, explicitamente
     raw.criar_views(con, cfg.raw)
     return con
