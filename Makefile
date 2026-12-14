@@ -1,12 +1,12 @@
 SHELL := /bin/bash
 PY ?= python
 
-.PHONY: help refresh serve ingest build check export validate test lint
+.PHONY: help refresh serve ingest build check export validate guard test lint
 
 help:    ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
 
-refresh: ingest build check export validate ## pipeline completo, o mesmo do workflow diário
+refresh: ingest build check export validate guard ## pipeline completo, o mesmo do workflow diário
 
 serve:   ## serve site/ em localhost:8000 com CORS, para testar o Commitfolio local
 	$(PY) -m cm.servir
@@ -27,6 +27,9 @@ export:  ## gera site/commitfolio.json a partir das marts e do export/mapping.ym
 
 validate: ## valida site/commitfolio.json contra export/schema.json
 	$(PY) -m cm.validar
+
+guard:   ## recusa JSON em que dias já publicados perderam commits (CM_FORCAR=1 ignora)
+	$(PY) -m cm.guarda
 
 test:    ## testes (sem rede)
 	$(PY) -m pytest -q tests

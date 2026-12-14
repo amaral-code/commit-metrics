@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "23 9 * * *"   # 06:23 em São Paulo, fora do horário cheio
   workflow_dispatch:
+    inputs:
+      forcar:
+        description: "publicar mesmo se dias já publicados perderam commits (repo removido de propósito)"
+        type: boolean
+        default: false
 
 concurrency:
   group: refresh
@@ -23,6 +28,7 @@ jobs:
       # repositórios públicos bastam com o token padrão; para incluir privados, um PAT em
       # secrets.COMMIT_METRICS_TOKEN (e include_private: true no config, decisão consciente)
       GITHUB_TOKEN: ${{ secrets.COMMIT_METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+      CM_FORCAR: ${{ inputs.forcar && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,7 +44,7 @@ jobs:
           key: data-${{ github.run_id }}
           restore-keys: data-
 
-      - name: ingestão, build, asserções, export e validação
+      - name: ingestão, build, asserções, export, schema e guarda
         run: make refresh
 
       - name: salvar data/
