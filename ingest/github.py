@@ -1,9 +1,10 @@
 """Extração: transforma respostas da API em linhas no schema da camada bruta (cm.raw.SCHEMAS)."""
 
+import datetime as dt
 from collections.abc import Iterator
 
 from cm.config import Config
-from ingest.cliente import Cliente
+from ingest.cliente import Cliente, ErroApi
 
 
 def _repo(r: dict, agora: str) -> dict:
@@ -43,3 +44,46 @@ def listar_repos(cliente: Cliente, cfg: Config, agora: str) -> list[dict]:
             continue
         linhas.append(_repo(r, agora))
     return sorted(linhas, key=lambda linha: linha["full_name"])
+
+
+def _commit(repo: str, c: dict, agora: str) -> dict:
+    return {
+        "repo": repo,
+        "sha": c["sha"],
+        "author_login": (c.get("author") or {}).get("login"),  # nulo se o e-mail não está ligado à conta
+        "authored_at": c["commit"]["author"]["date"],
+        "committed_at": c["commit"]["committer"]["date"],
+        "parents": len(c.get("parents") or []),
+        "headline": c["commit"]["message"].split("\n", 1)[0][:200],
+        "_ingested_at": agora,
+    }
+
+
+def commits_novos(cliente: Cliente, cfg: Config, repo: str, cursor: str | None, agora: str) -> list[dict]:
+    """Commits do branch padrão desde o cursor, com sobreposição de lookback_days.
+
+    Sem o filtro `author` da API: na prática ele devolveu lista vazia para o login enquanto o
+    filtro por e-mail funcionava. O bruto guarda o que a API devolveu, e o staging escolhe o
+    autor em SQL; mudar a regra de identidade não exige ingerir de novo.
+
+    O `since` da API filtra pela data do committer. Um rebase ou um push atrasado pode trazer
+    commit com data anterior ao cursor; a sobreposição pega esses casos, e o staging remove as
+    repetições pelo sha (ADR 0002).
+    """
+    params: dict = {"per_page": 100}
+    if cursor:
+        desde = dt.datetime.fromisoformat(cursor) - dt.timedelta(days=cfg.lookback_days)
+        params["since"] = desde.strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        return [_commit(repo, c, agora) for c in cliente.paginar(f"/repos/{repo}/commits", params)]
+    except ErroApi as e:
+        if e.status == 409:  # repositório vazio: "Git Repository is empty"
+            return []
+        raise
+
+
+def novo_cursor(cursor: str | None, commits: list[dict]) -> str | None:
+    datas = [dt.datetime.fromisoformat(c["committed_at"]) for c in commits]
+    if cursor:
+        datas.append(dt.datetime.fromisoformat(cursor))
+    return max(datas).astimezone(dt.UTC).isoformat() if datas else None
