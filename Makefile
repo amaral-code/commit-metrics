@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 PY ?= python
 
-.PHONY: help ingest build check export test lint
+.PHONY: help ingest build check export validate test lint
 
 help:    ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -17,6 +17,9 @@ check:   ## asserções de tests/sql no warehouse real (portão do export)
 
 export:  ## gera site/commitfolio.json a partir das marts e do export/mapping.yml
 	$(PY) -m cm.exportar
+
+validate: ## valida site/commitfolio.json contra export/schema.json
+	$(PY) -m cm.validar
 
 test:    ## testes (sem rede)
 	$(PY) -m pytest -q tests

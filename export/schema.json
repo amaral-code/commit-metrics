@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/amaral-code/commit-metrics/export/schema.json",
+  "title": "commitfolio.json",
+  "description": "Contrato do JSON publicado. Muda junto com o mapping.yml (ADR 0001); o pipeline não publica nada que não passe aqui.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "profile", "streaks", "candles", "releaseMarkers", "heatmap", "topRepos", "languages"],
+  "$defs": {
+    "data": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "contagem": {"type": "integer", "minimum": 0}
+  },
+  "properties": {
+    "formatVersion": {"const": 1},
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["login", "asOf", "totalCommits", "activeDays", "repos", "activeRepos", "releases"],
+      "properties": {
+        "login": {"type": "string", "minLength": 1},
+        "asOf": {"$ref": "#/$defs/data"},
+        "totalCommits": {"$ref": "#/$defs/contagem"},
+        "activeDays": {"type": "integer", "minimum": 0, "maximum": 371},
+        "repos": {"$ref": "#/$defs/contagem"},
+        "activeRepos": {"$ref": "#/$defs/contagem"},
+        "releases": {"$ref": "#/$defs/contagem"}
+      }
+    },
+    "streaks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current", "longest", "longestStart", "longestEnd"],
+      "properties": {
+        "current": {"$ref": "#/$defs/contagem"},
+        "longest": {"$ref": "#/$defs/contagem"},
+        "longestStart": {"oneOf": [{"$ref": "#/$defs/data"}, {"type": "null"}]},
+        "longestEnd": {"oneOf": [{"$ref": "#/$defs/data"}, {"type": "null"}]}
+      }
+    },
+    "candles": {
+      "type": "array",
+      "minItems": 53,
+      "maxItems": 53,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["week", "open", "high", "low", "close", "volume", "partial"],
+        "properties": {
+          "week": {"$ref": "#/$defs/data"},
+          "open": {"$ref": "#/$defs/contagem"},
+          "high": {"$ref": "#/$defs/contagem"},
+          "low": {"$ref": "#/$defs/contagem"},
+          "close": {"$ref": "#/$defs/contagem"},
+          "volume": {"$ref": "#/$defs/contagem"},
+          "partial": {"type": "boolean"}
+        }
+      }
+    },
+    "releaseMarkers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "week", "repo", "tag", "title", "prerelease"],
+        "properties": {
+          "date": {"$ref": "#/$defs/data"},
+          "week": {"$ref": "#/$defs/data"},
+          "repo": {"type": "string", "minLength": 1},
+          "tag": {"type": "string", "minLength": 1},
+          "title": {"type": "string"},
+          "prerelease": {"type": "boolean"}
+        }
+      }
+    },
+    "heatmap": {
+      "type": "array",
+      "minItems": 365,
+      "maxItems": 371,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "count", "level"],
+        "properties": {
+          "date": {"$ref": "#/$defs/data"},
+          "count": {"$ref": "#/$defs/contagem"},
+          "level": {"type": "integer", "minimum": 0, "maximum": 4}
+        }
+      }
+    },
+    "topRepos": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rank", "name", "url", "language", "stars", "commitsThisWeek", "deltaVsLastWeek", "commits52w"],
+        "properties": {
+          "rank": {"type": "integer", "minimum": 1, "maximum": 10},
+          "name": {"type": "string", "minLength": 1},
+          "url": {"type": "string", "pattern": "^https://github\\.com/"},
+          "language": {"type": ["string", "null"]},
+          "stars": {"$ref": "#/$defs/contagem"},
+          "commitsThisWeek": {"$ref": "#/$defs/contagem"},
+          "deltaVsLastWeek": {"type": "integer"},
+          "commits52w": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "bytes", "percent"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "bytes": {"$ref": "#/$defs/contagem"},
+          "percent": {"type": "number", "minimum": 0, "maximum": 100}
+        }
+      }
+    }
+  }
+}
