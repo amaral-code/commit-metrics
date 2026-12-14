@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 from cm.config import Config
 from ingest.cliente import Cliente, ErroApi
+from ingest.estado import Estado
 
 
 def _repo(r: dict, agora: str) -> dict:
@@ -87,3 +88,51 @@ def novo_cursor(cursor: str | None, commits: list[dict]) -> str | None:
     if cursor:
         datas.append(dt.datetime.fromisoformat(cursor))
     return max(datas).astimezone(dt.UTC).isoformat() if datas else None
+
+
+def condicional(cliente: Cliente, estado: Estado, url: str, params: dict | None = None) -> list | dict | None:
+    """GET com If-None-Match. None quando nada mudou (304): o bruto anterior continua valendo."""
+    chave = url + ("?" + "&".join(f"{k}={v}" for k, v in sorted(params.items())) if params else "")
+    r = cliente.get(url, params=params, etag=estado.etags.get(chave))
+    if r.status == 304:
+        return None
+    dados = r.dados
+    if isinstance(dados, list) and r.proxima:
+        dados = dados + list(cliente.paginar(r.proxima))
+    if r.etag:
+        estado.etags[chave] = r.etag
+    return dados
+
+
+def releases(cliente: Cliente, estado: Estado, repo: str, agora: str) -> list[dict] | None:
+    dados = condicional(cliente, estado, f"/repos/{repo}/releases", {"per_page": 100})
+    if dados is None:
+        return None
+    return [
+        {
+            "repo": repo,
+            "tag_name": r["tag_name"],
+            "name": r.get("name"),
+            "is_prerelease": r.get("prerelease", False),
+            "is_draft": r.get("draft", False),
+            "published_at": r.get("published_at"),
+            "html_url": r.get("html_url"),
+            "_ingested_at": agora,
+        }
+        for r in dados
+    ]
+
+
+def tags(cliente: Cliente, estado: Estado, repo: str, agora: str) -> list[dict] | None:
+    """Tags sem release também marcam versão. A data sai do commit da tag, no SQL (sem requisição extra)."""
+    dados = condicional(cliente, estado, f"/repos/{repo}/tags", {"per_page": 100})
+    if dados is None:
+        return None
+    return [{"repo": repo, "tag_name": t["name"], "sha": t["commit"]["sha"], "_ingested_at": agora} for t in dados]
+
+
+def linguagens(cliente: Cliente, estado: Estado, repo: str, agora: str) -> list[dict] | None:
+    dados = condicional(cliente, estado, f"/repos/{repo}/languages")
+    if dados is None:
+        return None
+    return [{"repo": repo, "language": nome, "bytes": n, "_ingested_at": agora} for nome, n in dados.items()]

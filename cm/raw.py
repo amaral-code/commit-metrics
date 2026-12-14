@@ -48,6 +48,12 @@ SCHEMAS: dict[str, dict[str, str]] = {
         "html_url": "VARCHAR",
         "_ingested_at": "TIMESTAMPTZ",
     },
+    "tags": {
+        "repo": "VARCHAR",
+        "tag_name": "VARCHAR",
+        "sha": "VARCHAR",
+        "_ingested_at": "TIMESTAMPTZ",
+    },
     "languages": {
         "repo": "VARCHAR",
         "language": "VARCHAR",

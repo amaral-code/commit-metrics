@@ -3,12 +3,30 @@
 import datetime as dt
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from cm import raw
-from cm.config import carregar
+from cm.config import Config, carregar
 from ingest.cliente import Cliente
 from ingest.estado import Estado
-from ingest.github import commits_novos, listar_repos, novo_cursor
+from ingest.github import commits_novos, linguagens, listar_repos, novo_cursor, releases, tags
+
+ENTIDADES = ("commits", "releases", "tags", "languages")
+
+
+def coletar(cliente: Cliente, cfg: Config, estado: Estado, repo: dict, agora: str) -> dict[str, list[dict]]:
+    """Tudo de um repositório. Releases, tags e linguagens vão sempre, condicionais (304 é de graça);
+    commits só quando houve push desde a última execução."""
+    nome, anterior = repo["full_name"], estado.repos.get(repo["full_name"], {})
+    lotes: dict[str, list[dict]] = {e: [] for e in ENTIDADES}
+    for entidade, funcao in (("releases", releases), ("tags", tags), ("languages", linguagens)):
+        lotes[entidade] = funcao(cliente, estado, nome, agora) or []
+    if anterior.get("pushed_at") and anterior["pushed_at"] == repo["pushed_at"]:
+        return lotes
+    lotes["commits"] = commits_novos(cliente, cfg, nome, anterior.get("cursor"), agora)
+    cursor = novo_cursor(anterior.get("cursor"), lotes["commits"])
+    estado.repos[nome] = {"pushed_at": repo["pushed_at"], "cursor": cursor}
+    return lotes
 
 
 def main() -> None:
@@ -21,26 +39,20 @@ def main() -> None:
     estado = Estado.ler(estado_arq)
 
     repos = listar_repos(cliente, cfg, carimbo)
-    commits: list[dict] = []
-    pulados = 0
-    for r in repos:
-        nome, anterior = r["full_name"], estado.repos.get(r["full_name"], {})
-        # sem push desde a última execução, nada mudou no repositório: zero requisições
-        if anterior.get("pushed_at") and anterior["pushed_at"] == r["pushed_at"]:
-            pulados += 1
-            continue
-        novos = commits_novos(cliente, cfg, nome, anterior.get("cursor"), carimbo)
-        commits += novos
-        estado.repos[nome] = {"pushed_at": r["pushed_at"], "cursor": novo_cursor(anterior.get("cursor"), novos)}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        resultados = list(pool.map(lambda r: coletar(cliente, cfg, estado, r, carimbo), repos))
+    lotes = {e: [linha for res in resultados for linha in res[e]] for e in ENTIDADES}
 
     # o bruto é gravado antes do estado: se cair no meio, a próxima execução repete o trabalho,
     # e repetir é seguro (sobreposição + dedup por sha); o contrário perderia commits
     raw.gravar(cfg.raw, "repos", repos, run_id, dia)
-    raw.gravar(cfg.raw, "commits", commits, run_id, dia)
+    for entidade, linhas in lotes.items():
+        raw.gravar(cfg.raw, entidade, linhas, run_id, dia)
     estado.gravar(estado_arq)
+    resumo = " | ".join(f"{len(v)} {k}" for k, v in lotes.items())
     print(
-        f"ingestão {run_id}: {len(repos)} repos ({pulados} sem push novo) | {len(commits)} commits | "
-        f"{cliente.requisicoes} requisições | {time.perf_counter() - inicio:.1f} s"
+        f"ingestão {run_id}: {len(repos)} repos | {resumo} | {cliente.requisicoes} requisições "
+        f"({cliente.nao_modificadas} não modificadas) | {time.perf_counter() - inicio:.1f} s"
     )
 
 

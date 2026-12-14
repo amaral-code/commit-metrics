@@ -10,6 +10,7 @@ testes rodarem sem rede e sem esperar.
 
 import random
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -57,6 +58,8 @@ class Cliente:
         self.dormir, self.agora, self.sortear = dormir, agora, sortear
         self.tentativas, self.espera_max = tentativas, espera_max
         self.requisicoes = 0  # quantas foram de fato à rede (para o relatório da ingestão)
+        self.nao_modificadas = 0  # 304: não consomem rate limit
+        self._trava = threading.Lock()
 
     def get(self, url: str, params: dict | None = None, etag: str | None = None) -> Resposta:
         if not url.startswith("http"):
@@ -70,7 +73,9 @@ class Cliente:
             except (requests.ConnectionError, requests.Timeout):
                 self._backoff(tentativa)
                 continue
-            self.requisicoes += 1
+            with self._trava:
+                self.requisicoes += 1
+                self.nao_modificadas += r.status_code == 304
             if r.status_code == 304:
                 return Resposta(304, None, etag, None)
             if r.status_code in (403, 429) and self._limitado(r):
