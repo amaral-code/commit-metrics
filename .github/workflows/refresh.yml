@@ -1,0 +1,53 @@
+name: refresh
+# Todo dia: ingestão incremental -> build -> asserções -> export -> schema.
+# O JSON NÃO é commitado no repositório (ele seria um commit automático por dia, fácil de
+# identificar e enganoso no gráfico); ele vai para o GitHub Pages.
+on:
+  schedule:
+    - cron: "23 9 * * *"   # 06:23 em São Paulo, fora do horário cheio
+  workflow_dispatch:
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_LOGIN: ${{ github.repository_owner }}
+      # repositórios públicos bastam com o token padrão; para incluir privados, um PAT em
+      # secrets.COMMIT_METRICS_TOKEN (e include_private: true no config, decisão consciente)
+      GITHUB_TOKEN: ${{ secrets.COMMIT_METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+
+      # o bruto (Parquet imutável) e o estado do cursor sobrevivem entre execuções pelo cache;
+      # se o cache sumir, a ingestão só fica completa em vez de incremental
+      - name: restaurar data/
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: ingestão, build, asserções, export e validação
+        run: make refresh
+
+      - name: salvar data/
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: data-${{ github.run_id }}
+
+      - name: resumo
+        run: |
+          python -c "import json; p=json.load(open('site/commitfolio.json'))['profile']; print(p)" >> "$GITHUB_STEP_SUMMARY"

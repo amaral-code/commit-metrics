@@ -1,10 +1,15 @@
 SHELL := /bin/bash
 PY ?= python
 
-.PHONY: help ingest build check export validate test lint
+.PHONY: help refresh serve ingest build check export validate test lint
 
 help:    ## lista os alvos
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
+
+refresh: ingest build check export validate ## pipeline completo, o mesmo do workflow diário
+
+serve:   ## serve site/ em localhost:8000 com CORS, para testar o Commitfolio local
+	$(PY) -m cm.servir
 
 ingest:  ## ingestão incremental do GitHub para data/raw (Parquet)
 	$(PY) -m ingest
