@@ -51,3 +51,23 @@ jobs:
       - name: resumo
         run: |
           python -c "import json; p=json.load(open('site/commitfolio.json'))['profile']; print(p)" >> "$GITHUB_STEP_SUMMARY"
+
+      # só chega aqui se ingestão, asserções e schema passaram
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  # job separado e com permissões só dele: se o refresh falhar, este job não roda e o Pages
+  # continua servindo o último JSON publicado
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}commitfolio.json
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>commit-metrics</title>
+<style>
+  body { font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; }
+  code { background: #f2f2f2; padding: .1rem .3rem; }
+</style>
+</head>
+<body>
+<h1>commit-metrics</h1>
+<p>Fonte de dados do Commitfolio, gerada todo dia em SQL (DuckDB) a partir da atividade no GitHub.</p>
+<p>JSON: <a href="commitfolio.json"><code>commitfolio.json</code></a>. Contrato: <a href="schema.json"><code>schema.json</code></a>.</p>
+<p id="resumo"></p>
+<script>
+  fetch("commitfolio.json").then(r => r.json()).then(d => {
+    const p = d.profile, s = d.streaks;
+    document.getElementById("resumo").textContent =
+      `${p.totalCommits} commits em 52 semanas, ${p.activeDays} dias ativos, sequência atual de ${s.current} dias (até ${p.asOf}).`;
+  });
+</script>
+</body>
+</html>

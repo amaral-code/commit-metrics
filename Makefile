@@ -22,6 +22,8 @@ check:   ## asserções de tests/sql no warehouse real (portão do export)
 
 export:  ## gera site/commitfolio.json a partir das marts e do export/mapping.yml
 	$(PY) -m cm.exportar
+	cp export/index.html export/schema.json site/
+	touch site/.nojekyll
 
 validate: ## valida site/commitfolio.json contra export/schema.json
 	$(PY) -m cm.validar
